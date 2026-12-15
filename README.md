@@ -1,0 +1,114 @@
+# HDMI on the StarFive VisionFive 2 with Ubuntu 24.04
+
+Ubuntu 24.04's kernel (7.0) has no driver for the JH7110's display hardware, so the HDMI port on a
+VisionFive 2 stays dark once Linux starts. This project builds a Linux 7.4 kernel with the
+JH7110 display patches that are currently under review upstream, packages it the Ubuntu way, and
+installs it **next to** Ubuntu's own kernel, with its own GRUB entry, so that Ubuntu's kernel, its
+updates and the default boot entry stay exactly as they were.
+
+> **Experimental.** The display patches are not merged into mainline Linux yet, and 7.4-rc7 is a
+> release candidate. This kernel gets no automatic security updates: you rebuild it yourself.
+> Keep Ubuntu's kernel as the default for anything that matters.
+
+## Status
+
+Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04.5-preinstalled-server-riscv64+jh7110`).
+
+| | |
+|---|---|
+| Builds on the board (Ubuntu 24.04, gcc 13) | ✅ about 7½ hours |
+| Boots Ubuntu 24.04 | ✅ no failed services, Ethernet and SSH work |
+| HDMI picture / text console | ✅ boot messages and the login prompt on the HDMI monitor |
+| Resolutions | ⚠️ only modes whose pixel clock is in the HDMI PHY's fixed list (see [Notes](#notes)); 3840×2160 and 2560×1440@60 tested |
+| Monitor plugged in after boot (hotplug) | not tested yet |
+| Desktop | not tested yet (the server image has no desktop) |
+| GPU acceleration (PowerVR BXE-4-32) | ❌ not included (needs more patches and a newer Mesa than 24.04 has) |
+| HDMI audio | ❌ not included |
+
+## What goes into the kernel
+
+Linux **v7.4-rc7** from kernel.org, plus three patch series by Michal Wilczynski, fetched from
+[lore.kernel.org](https://lore.kernel.org) with [b4](https://b4.docs.kernel.org) and stored unchanged in [`patches/`](patches):
+
+| File | Series | Link |
+|---|---|---|
+| `01-hdmi-phy-v8.mbx` | phy: Add the StarFive JH7110 Innosilicon HDMI PHY (v8, 5 patches) | https://lore.kernel.org/r/20261124-jh7110-inno-hdmi-phy-v8-0-5e3008122cba@samsung.com |
+| `02-inno-hdmi-fixes-v1.mbx` | drm/bridge: inno-hdmi: Fix sync polarity, hotplug and DDC adapter (v1, 3 patches) | https://lore.kernel.org/r/20261127-inno-hdmi-ddc-of-node-v1-0-465622e1b7ad@samsung.com |
+| `03-display-subsystem-v9.mbx` | drm: starfive: jh7110: Enable display subsystem (v9, 16 patches) | https://lore.kernel.org/r/20261202-jh7110-clean-send-v9-0-6e546abf0ee8@samsung.com |
+
+All 24 patches apply cleanly on v7.4-rc7. The Verisilicon DC8200 display-controller driver and the
+JH7110 clock change the series needs are already in mainline by 7.4.
+
+The kernel config is **Ubuntu's own config** (the newest `/boot/config-*-generic`, 7.0.0-43 when
+tested) with the changes in [`config.sh`](config.sh): the display path built in, no debug info, and
+some hardware a VisionFive 2 can't have (PCIe graphics cards, data-centre network/storage adapters,
+InfiniBand, DVB tuners, staging drivers) left out to save build time.
+
+## Requirements
+
+- VisionFive 2 **v1.3B** running Ubuntu 24.04 (the device tree used is `jh7110-starfive-visionfive-2-v1.3b.dtb`)
+- about 15 GB free disk space and **about 7–8 hours** for the build on the board itself (4 cores at 1.5 GHz)
+- build tools:
+
+  ```sh
+  sudo apt-get install --no-install-recommends bc bison flex libelf-dev libssl-dev dwarves cpio kmod rsync debhelper dpkg-dev zstd lz4 git
+  ```
+
+## Build
+
+```sh
+git clone https://github.com/jtpsinc/jh7110-hdmi-ubuntu-24.04.git jh7110-hdmi-ubuntu
+cd jh7110-hdmi-ubuntu
+nohup ./build.sh > build.log 2>&1 &     # keeps going if your SSH session ends
+tail -f build.log
+```
+
+The packages end up in `~/jh7110-hdmi-build/`. Settings (`TAG`, `WORK`, `BASECONFIG`) are at the top of [`build.sh`](build.sh).
+
+## Install, test, remove
+
+```sh
+sudo ./install.sh ~/jh7110-hdmi-build/linux-image-7.4.0-rc7-jh7110hdmi_*_riscv64.deb
+sudo poweroff        # then unplug and replug the power
+```
+
+[`install.sh`](install.sh) puts the kernel, initramfs and device tree in `/boot/hdmi`, the modules in
+`/lib/modules/7.4.0-rc7-jh7110hdmi`, and adds a GRUB entry *"Ubuntu, with Linux 7.4.0-rc7-jh7110hdmi
+(HDMI kernel)"* (id `jh7110-hdmi`). It does **not** install the .deb with dpkg: on this board GRUB
+would make the newest kernel the default. Instead it tells GRUB to use the HDMI kernel for the
+**next boot only**. If that boot fails, power-cycle again and you're back on Ubuntu's kernel. You
+can also pick either entry by hand in the GRUB menu on the serial console.
+
+- Boot the HDMI kernel once more: `sudo grub-reboot jh7110-hdmi`, then power-cycle
+- Make it the default: set `GRUB_DEFAULT=saved` in `/etc/default/grub`, run `sudo update-grub`, then `sudo grub-set-default jh7110-hdmi`
+- Remove it: boot Ubuntu's kernel, then `sudo ./uninstall.sh`
+
+Use a **power cycle** rather than `reboot`: on the VisionFive 2 a warm reset after Linux has used the
+SD card often fails in the boot ROM ("BOOT fail") until the power is removed.
+
+## Notes
+
+- The HDMI kernel's command line adds `console=tty0 console=ttyS0,115200n8`, so boot messages appear both on the screen and on the serial console.
+- **Resolutions.** The JH7110's HDMI PHY can only generate a fixed list of pixel clocks, so the driver offers only the monitor modes that match one of them. The standard TV-style clocks (for 1920×1080@60, 2560×1440@60 and the 3840×2160 modes, among others) are in the list; many PC monitors' native modes are not. On the 3440×1440 ultrawide used for testing, none of its native modes were offered and the console came up at 3840×2160, which the monitor scales. To pick a mode for this kernel only, put kernel options in `/boot/hdmi/cmdline` and update GRUB:
+
+  ```sh
+  echo video=HDMI-A-1:1920x1080@60 | sudo tee /boot/hdmi/cmdline
+  sudo update-grub
+  ```
+  `/boot/hdmi/cmdline` is read by the GRUB entry this project adds, and is kept when you reinstall. On the test monitor, `video=HDMI-A-1:2560x1440@60` gave a 2560×1440 console.
+- "`[drm] HDMI VSI not implemented`" in the kernel log is harmless. The other warnings seen at boot on the test board (crypto and PWM-DAC DMA channels, an L2-cache ECC report) appear with Ubuntu's own 7.0 kernel too.
+- With no cable in the second Ethernet port (`end1`), this kernel sometimes logs "`Failed to reset the dma`" / "`Hw setup failed`" for it at boot. The first port (`end0`) works normally; the second port has not been tested with a cable.
+- On the test board the DHCP server handed out a different IPv4 address under this kernel than under Ubuntu's. If SSH can't find the board after booting it, check your router's list of clients.
+- The device tree reserves 512 MB of memory for the display (`linux,cma`). That's fine on 4 and 8 GB boards; the series' review notes it is a problem on 1 GB boards.
+- Ubuntu 24.04 stays on the 7.0 kernel series for the rest of its life, and the JH7110 is not RVA23, so it can't move to Ubuntu 26.04. Until the display patches reach a kernel Ubuntu ships, a kernel like this one is the way to get HDMI on Ubuntu.
+
+## Credits
+
+- **Michal Wilczynski** for the JH7110 display, HDMI PHY and inno-hdmi patch series, and everyone who reviewed and tested them on the mailing lists.
+- **Icenowy Zheng** for the Verisilicon DC8200 display-controller driver, and **Andy Yan** for turning the Innosilicon HDMI driver into a shared DRM bridge.
+- **[Opvolger/linux-drm-jh7110](https://github.com/Opvolger/linux-drm-jh7110)**, which first showed this patch set working on a VisionFive 2 (on Debian 13, including the GPU). This project is the Ubuntu 24.04 counterpart, built independently from the upstream patch series.
+
+## License
+
+GPL-2.0, like the Linux kernel. The patches in `patches/` are unchanged copies of the mailing-list
+originals and keep their authors' sign-offs.
