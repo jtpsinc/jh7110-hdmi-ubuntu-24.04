@@ -21,7 +21,7 @@ Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04
 | HDMI picture / text console | ✅ boot messages and the login prompt on the HDMI monitor |
 | Resolutions | ⚠️ only modes whose pixel clock is in the HDMI PHY's fixed list (see [Notes](#notes)); 3840×2160 and 2560×1440@60 tested |
 | Monitor plugged in after boot (hotplug) | not tested yet |
-| Desktop | not tested yet (the server image has no desktop) |
+| Desktop | ✅ XFCE on X11, without GPU acceleration: see [jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) |
 | GPU acceleration (PowerVR BXE-4-32) | ❌ not included (needs more patches and a newer Mesa than 24.04 has) |
 | HDMI audio | ❌ not included |
 
@@ -85,6 +85,11 @@ can also pick either entry by hand in the GRUB menu on the serial console.
 
 Use a **power cycle** rather than `reboot`: on the VisionFive 2 a warm reset after Linux has used the
 SD card often fails in the boot ROM ("BOOT fail") until the power is removed.
+
+## Desktop
+
+For a lightweight desktop on the HDMI monitor (XFCE with a login screen and a web browser, tuned to
+run without a GPU), see **[jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04)**.
 
 ## Notes
 
