@@ -22,7 +22,7 @@ Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04
 | Resolutions | ⚠️ only modes whose pixel clock is in the HDMI PHY's fixed list (see [Notes](#notes)); 3840×2160 and 2560×1440@60 tested |
 | Monitor plugged in after boot (hotplug) | not tested yet |
 | Desktop | ✅ XFCE on X11, without GPU acceleration: see [jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) |
-| GPU acceleration (PowerVR BXE-4-32) | ❌ not included (needs more patches and a newer Mesa than 24.04 has) |
+| GPU acceleration (PowerVR BXE-4-32) | ⚠️ experimental, as a separate GPU kernel built on this one: see [jh7110-gpu-ubuntu-24.04](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) |
 | HDMI audio | ❌ not included |
 
 ## What goes into the kernel
