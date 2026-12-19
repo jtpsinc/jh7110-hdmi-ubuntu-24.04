@@ -79,7 +79,8 @@ Linux **v7.4-rc7** from kernel.org, plus three patch series by Michal Wilczynski
 All 24 patches apply cleanly on v7.4-rc7. The Verisilicon DC8200 display-controller driver and the
 JH7110 clock change the series needs are already in mainline by 7.4.
 
-Then this project's own patches, also in [`patches/`](patches):
+Then this project's own patches, also in [`patches/`](patches). Opvolger's Debian 13 project had
+HDMI audio working before this one, with a very similar design: see [Credits](#credits).
 
 | File | What it does |
 |---|---|
@@ -197,6 +198,7 @@ Limits:
 - **Michal Wilczynski** for the JH7110 display, HDMI PHY and inno-hdmi patch series, and everyone who reviewed and tested them on the mailing lists.
 - **Icenowy Zheng** for the Verisilicon DC8200 display-controller driver, and **Andy Yan** for turning the Innosilicon HDMI driver into a shared DRM bridge.
 - **[Opvolger/linux-drm-jh7110](https://github.com/Opvolger/linux-drm-jh7110)**, which first showed this patch set working on a VisionFive 2 (on Debian 13, including the GPU). This project is the Ubuntu 24.04 counterpart, built independently from the upstream patch series.
+- **Bas Magré (Opvolger)** also had **HDMI audio** working on the VisionFive 2 first, in November 2026, about a month before this project: see patches 0040–0042 in [that repository's `linux-7.4-patches`](https://github.com/Opvolger/linux-drm-jh7110/tree/b8ffb0103274b9c2c95db45fdd2d4cf1530035ed/linux-7.4-patches). The audio patches here were written separately, from StarFive's vendor driver and device tree, and ended up with a very similar design.
 
 ## License
 
