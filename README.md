@@ -2,9 +2,9 @@
 
 Ubuntu 24.04's kernel (7.0) has no driver for the JH7110's display hardware, so the HDMI port on a
 VisionFive 2 stays dark once Linux starts. This project builds a Linux 7.4 kernel with the
-JH7110 display patches that are currently under review upstream, packages it the Ubuntu way, and
-installs it **next to** Ubuntu's own kernel, with its own GRUB entry, so that Ubuntu's kernel, its
-updates and the default boot entry stay exactly as they were.
+JH7110 display patches that are currently under review upstream, plus sound over HDMI, packages it
+the Ubuntu way, and installs it **next to** Ubuntu's own kernel, with its own GRUB entry, so that
+Ubuntu's kernel, its updates and the default boot entry stay exactly as they were.
 
 > **Experimental.** The display patches are not merged into mainline Linux yet, and 7.4-rc7 is a
 > release candidate. This kernel gets no automatic security updates: you rebuild it yourself.
@@ -23,7 +23,9 @@ Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04
 | Monitor plugged in after boot (hotplug) | not tested yet |
 | Desktop | ✅ XFCE on X11, without GPU acceleration: see [jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) |
 | GPU acceleration (PowerVR BXE-4-32) | ⚠️ experimental, as a separate GPU kernel built on this one: see [jh7110-gpu-ubuntu-24.04](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) |
-| HDMI audio | ❌ not included |
+| HDMI audio | ✅ stereo, 16 and 32 bit at 48 kHz, heard on a Samsung monitor; 32 kHz plays without errors here and was heard on the GPU kernel, which has the same driver. See [HDMI audio](#hdmi-audio) |
+| Headphone jack (PWM-DAC) | ✅ its sound card now appears (it got no DMA channel before, see the config below) and plays without errors, but wasn't listened to |
+| Crypto engine | ✅ now starts too, for the same reason; all 18 of its algorithms pass the kernel's self-tests |
 
 ## What goes into the kernel
 
@@ -39,10 +41,21 @@ Linux **v7.4-rc7** from kernel.org, plus three patch series by Michal Wilczynski
 All 24 patches apply cleanly on v7.4-rc7. The Verisilicon DC8200 display-controller driver and the
 JH7110 clock change the series needs are already in mainline by 7.4.
 
+Then this project's own patches, also in [`patches/`](patches):
+
+| File | What it does |
+|---|---|
+| `04-hdmi-audio.mbx` (3 patches) | **Sound over HDMI.** The `inno-hdmi` bridge driver gets an I2S audio input: it registers an HDMI audio codec through the DRM bridge connector (so the monitor's audio capabilities come from its EDID), programs the transmitter's audio registers (I2S, a 256 × fs master clock, the N/CTS clock regeneration values), sends the audio infoframe, and mutes the audio when nothing plays; the register sequence follows StarFive's vendor driver. It is turned on for the JH7110, and the VisionFive 2 device tree gets a sound card, *StarFive-HDMI*, linking the I2S TX0 controller to the HDMI controller. I2S TX0 runs from the board's 12.288 MHz audio master clock, which comes in on GPIO4 (as in StarFive's vendor device tree); mainline never routed that pin, so without it I2S TX0 has no clock and playback stops with an I/O error |
+| `05-cma-range.mbx` | lets the 512 MiB display-memory (CMA) pool go anywhere in the first 2 GiB instead of exactly 0x70000000–0x8fffffff. With `RANDOMIZE_BASE` the kernel sometimes lands inside that window; the reservation then failed, and the desktop got the 32 MiB default pool, too small for 2560×1440 |
+
 The kernel config is **Ubuntu's own config** (the newest `/boot/config-*-generic`, 7.0.0-43 when
-tested) with the changes in [`config.sh`](config.sh): the display path built in, no debug info, and
+tested) with the changes in [`config.sh`](config.sh): the display path built in, no debug info,
 some hardware a VisionFive 2 can't have (PCIe graphics cards, data-centre network/storage adapters,
-InfiniBand, DVB tuners, staging drivers) left out to save build time.
+InfiniBand, DVB tuners, staging drivers) left out to save build time, and **`ASYNC_TX_DMA` off**:
+Ubuntu's initramfs loads the RAID modules, and with that option they claim every DMA channel at
+boot, so the I2S and PWM-DAC sound drivers and the crypto engine got none and never started. RAID
+parity is then computed by the CPU, as it already was (the JH7110 has no DMA engine that can do
+it).
 
 ## Requirements
 
@@ -65,10 +78,17 @@ tail -f build.log
 
 The packages end up in `~/jh7110-hdmi-build/`. Settings (`TAG`, `WORK`, `BASECONFIG`) are at the top of [`build.sh`](build.sh).
 
+**Updating from an earlier version** (one without HDMI audio): `git pull`, then run `build.sh`
+again and install as below. The script starts a fresh source branch for the new patches in the
+same source folder. Expect a full-length build if Ubuntu has updated gcc since the last one. The
+new package has version `-2jh7110hdmi`. If you also use the
+[GPU kernel](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04), update both projects together:
+its build applies this project's patches.
+
 ## Install, test, remove
 
 ```sh
-sudo ./install.sh ~/jh7110-hdmi-build/linux-image-7.4.0-rc7-jh7110hdmi_*_riscv64.deb
+sudo ./install.sh ~/jh7110-hdmi-build/linux-image-7.4.0-rc7-jh7110hdmi_7.4.0~rc7-2jh7110hdmi_riscv64.deb
 sudo poweroff        # then unplug and replug the power
 ```
 
@@ -89,7 +109,34 @@ SD card often fails in the boot ROM ("BOOT fail") until the power is removed.
 ## Desktop
 
 For a lightweight desktop on the HDMI monitor (XFCE with a login screen and a web browser, tuned to
-run without a GPU), see **[jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04)**.
+run without a GPU, and the PipeWire sound server), see **[jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04)**.
+
+## HDMI audio
+
+The board then has two sound cards: **StarFive-HDMI** (the monitor's speakers, or its headphone
+jack) and **StarFive-PWMDAC-Sound-Card** (the board's own headphone jack). Check with `aplay -l`
+(from the `alsa-utils` package), and play a spoken left/right test straight to HDMI with
+
+```sh
+speaker-test -D hw:StarFiveHDMI -c 2 -r 48000 -t wav -l 1
+```
+
+This works from a desktop session, or as a member of the `audio` group. Start with the monitor's
+volume low: there is no hardware volume control, and this test plays at full level.
+
+For a volume control and sound from programs (a web browser, a video player) you need a sound
+server. The [desktop project](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) installs
+PipeWire, names the two outputs *HDMI* and *Headphone jack*, and makes HDMI the default.
+
+Limits:
+
+- stereo only, at 48 or 32 kHz (16 or 32 bit). PipeWire converts other rates, such as 44.1 kHz,
+  to 48 kHz.
+- only the VisionFive 2 gets the HDMI sound card: other JH7110 boards may not bring the audio
+  master clock in on GPIO4. Tested on a v1.3B.
+- while sound plays, the kernel log shows `dw_axi_dmac_platform 16050000.dma-controller:
+  apb_regs not initialized`. It is harmless: it shows for the board's headphone jack too, which
+  plays normally.
 
 ## Notes
 
@@ -101,10 +148,10 @@ run without a GPU), see **[jh7110-desktop-ubuntu-24.04](https://github.com/jtpsi
   sudo update-grub
   ```
   `/boot/hdmi/cmdline` is read by the GRUB entry this project adds, and is kept when you reinstall. On the test monitor, `video=HDMI-A-1:2560x1440@60` gave a 2560×1440 console.
-- "`[drm] HDMI VSI not implemented`" in the kernel log is harmless. The other warnings seen at boot on the test board (crypto and PWM-DAC DMA channels, an L2-cache ECC report) appear with Ubuntu's own 7.0 kernel too.
+- "`[drm] HDMI VSI not implemented`" in the kernel log is harmless. The L2-cache ECC report seen at boot on the test board appears with Ubuntu's own 7.0 kernel too.
 - With no cable in the second Ethernet port (`end1`), this kernel sometimes logs "`Failed to reset the dma`" / "`Hw setup failed`" for it at boot. The first port (`end0`) works normally; the second port has not been tested with a cable.
 - On the test board the DHCP server handed out a different IPv4 address under this kernel than under Ubuntu's. If SSH can't find the board after booting it, check your router's list of clients.
-- The device tree reserves 512 MB of memory for the display (`linux,cma`). That's fine on 4 and 8 GB boards; the series' review notes it is a problem on 1 GB boards.
+- The device tree reserves 512 MB of memory for the display (`linux,cma`), somewhere in the first 2 GB (patch 05). That's fine on 4 and 8 GB boards; the series' review notes it is a problem on 1 GB boards.
 - Ubuntu 24.04 stays on the 7.0 kernel series for the rest of its life, and the JH7110 is not RVA23, so it can't move to Ubuntu 26.04. Until the display patches reach a kernel Ubuntu ships, a kernel like this one is the way to get HDMI on Ubuntu.
 
 ## Credits
@@ -115,5 +162,5 @@ run without a GPU), see **[jh7110-desktop-ubuntu-24.04](https://github.com/jtpsi
 
 ## License
 
-GPL-2.0, like the Linux kernel. The patches in `patches/` are unchanged copies of the mailing-list
-originals and keep their authors' sign-offs.
+GPL-2.0, like the Linux kernel. Patches 01–03 in `patches/` are unchanged copies of the
+mailing-list originals and keep their authors' sign-offs; 04 and 05 are this project's own.

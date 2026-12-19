@@ -28,8 +28,11 @@ if [ ! -d linux/.git ]; then
   git clone --depth 1 --branch "$TAG" https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git linux
 fi
 cd linux
-if ! git rev-parse -q --verify refs/heads/jh7110-hdmi >/dev/null; then
-  git checkout -q -b jh7110-hdmi
+# The branch is named after this project's patch set, so a source tree prepared by an older version
+# of this script gets a fresh branch from $TAG instead of mixing old and new patches.
+BRANCH=jh7110-hdmi-2
+if ! git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null; then
+  git checkout -q -b "$BRANCH" "$TAG"
   for m in "$HERE"/patches/*.mbx; do
     echo "== applying $(basename "$m")"
     git -c user.name=jh7110-hdmi -c user.email=jh7110-hdmi@localhost am -q "$m"
@@ -40,7 +43,7 @@ echo "== configuring ($BASECONFIG + config.sh)"
 cp "$BASECONFIG" .config
 "$HERE/config.sh" .config
 make olddefconfig >/dev/null
-PKGVER=$(make -s kernelversion | sed 's/-rc/~rc/')-1jh7110hdmi
+PKGVER=$(make -s kernelversion | sed 's/-rc/~rc/')-2jh7110hdmi
 echo "== building $(make -s LOCALVERSION= kernelrelease), started $(date)"
 # KBUILD_BUILD_USER/HOST keep this machine's user and host name out of the kernel's version string
 nice -n 5 make -j"$(nproc)" LOCALVERSION= KDEB_PKGVERSION="$PKGVER" DPKG_FLAGS=-d \

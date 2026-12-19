@@ -30,3 +30,9 @@ done
 cfg --enable CLK_STARFIVE_JH7110_VOUT --enable DRM_VERISILICON_DC --enable DRM_STARFIVE_JH7110_INNO_HDMI \
     --enable PHY_STARFIVE_JH7110_INNO_HDMI --enable SOC_STARFIVE_JH7110_HDMI_SUBSYSTEM \
     --enable SOC_STARFIVE_JH7110_VOUT_SUBSYSTEM --enable DRM_FBDEV_EMULATION --enable FRAMEBUFFER_CONSOLE
+
+# Ubuntu's initramfs loads raid456, which loads async_tx. With ASYNC_TX_DMA, async_tx claims every
+# shareable DMA channel at load time (dmaengine_get), so the I2S and PWM-DAC sound drivers and the
+# crypto engine get none and never probe. Without it, RAID parity is computed by the CPU, as it
+# already is on this board, which has no DMA engine that offloads it.
+cfg --disable ASYNC_TX_DMA
