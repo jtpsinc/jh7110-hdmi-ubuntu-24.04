@@ -22,6 +22,32 @@ flowchart LR
 
 Start here for a working display. Add [XFCE](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) for a desktop with software rendering. The [experimental GPU project](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) reuses this repository's patches and adds a separate boot option for Vulkan and OpenGL.
 
+## Why Ubuntu 24.04 and not 26.04
+
+**Ubuntu 26.04 LTS can't run on the VisionFive 2.** Its
+[release notes](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/) say
+the RISC-V version only supports processors with the RVA23S64 profile. The JH7110's SiFive U74
+cores are an older design (RVA20) and lack instructions that profile requires, such as the vector
+extension. Ubuntu's programs are built for those instructions too, so a different kernel doesn't
+help. 24.04 is the newest Ubuntu LTS that runs on this board.
+
+You don't lose much by staying on it:
+
+- **It is supported until 2029.** Ubuntu 24.04 gets standard security updates until
+  [May 2029](https://ubuntu.com/about/release-cycle), and until May 2034 with Ubuntu Pro. This
+  covers Ubuntu's own packages and kernels, not the kernel from this project, which you rebuild
+  yourself.
+- **The kernel here is newer.** This project builds Linux 7.4 (release candidate 7.4-rc7). Ubuntu
+  26.04 was released with Linux 7.0, the same series Ubuntu 24.04.5 has.
+
+> **Don't run `do-release-upgrade`.** Ubuntu 24.04 on this board may still announce "New release
+> '26.04.1 LTS' available" (the test board did). To turn the offer off and keep normal 24.04
+> updates:
+>
+> ```sh
+> sudo sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades
+> ```
+
 ## Status
 
 Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04.5-preinstalled-server-riscv64+jh7110`).
@@ -164,7 +190,7 @@ Limits:
 - With no cable in the second Ethernet port (`end1`), this kernel sometimes logs "`Failed to reset the dma`" / "`Hw setup failed`" for it at boot. The first port (`end0`) works normally; the second port has not been tested with a cable.
 - On the test board the DHCP server handed out a different IPv4 address under this kernel than under Ubuntu's. If SSH can't find the board after booting it, check your router's list of clients.
 - The device tree reserves 512 MB of memory for the display (`linux,cma`), somewhere in the first 2 GB (patch 05). That's fine on 4 and 8 GB boards; the series' review notes it is a problem on 1 GB boards.
-- Ubuntu 24.04 stays on the 7.0 kernel series for the rest of its life, and the JH7110 is not RVA23, so it can't move to Ubuntu 26.04. Until the display patches reach a kernel Ubuntu ships, a kernel like this one is the way to get HDMI on Ubuntu.
+- Ubuntu 24.04 stays on the 7.0 kernel series for the rest of its life, and this board [can't move to Ubuntu 26.04](#why-ubuntu-2404-and-not-2604). Until the display patches reach a kernel Ubuntu ships, a kernel like this one is the way to get HDMI on Ubuntu.
 
 ## Credits
 
