@@ -10,6 +10,18 @@ Ubuntu's kernel, its updates and the default boot entry stay exactly as they wer
 > release candidate. This kernel gets no automatic security updates: you rebuild it yourself.
 > Keep Ubuntu's kernel as the default for anything that matters.
 
+## VisionFive 2 project guide
+
+```mermaid
+flowchart LR
+    U[Ubuntu Server 24.04] --> H[HDMI and audio]
+    H --> D[XFCE desktop]
+    H --> G[PowerVR kernel and Mesa]
+    D -. optional acceleration .-> G
+```
+
+Start here for a working display. Add [XFCE](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) for a desktop with software rendering. The [experimental GPU project](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) reuses this repository's patches and adds a separate boot option for Vulkan and OpenGL.
+
 ## Status
 
 Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04.5-preinstalled-server-riscv64+jh7110`).
