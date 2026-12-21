@@ -19,9 +19,10 @@ flowchart LR
     H --> G[PowerVR kernel and Mesa]
     G --> V[Hardware video decoding]
     D -. optional acceleration .-> G
+    U -. separate experiment .-> F[Fifth core]
 ```
 
-Start here for a working display. Add [XFCE](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) for a desktop with software rendering. The [experimental GPU project](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) reuses this repository's patches and adds a separate boot option for Vulkan and OpenGL. On top of the GPU kernel, the [video project](https://github.com/jtpsinc/jh7110-video-ubuntu-24.04) adds the JH7110's hardware decoder for H.264 and H.265.
+Start here for a working display. Add [XFCE](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) for a desktop with software rendering. The [experimental GPU project](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) reuses this repository's patches and adds a separate boot option for Vulkan and OpenGL. On top of the GPU kernel, the [video project](https://github.com/jtpsinc/jh7110-video-ubuntu-24.04) adds the JH7110's hardware decoder for H.264 and H.265. Separate from all of these, the [fifth-core project](https://github.com/jtpsinc/jh7110-fifth-core-ubuntu-24.04) runs a small program of your own on the JH7110's fifth core, next to Linux.
 
 ## Why Ubuntu 24.04 and not 26.04
 
@@ -63,6 +64,7 @@ Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04
 | Desktop | ✅ XFCE on X11, without GPU acceleration: see [jh7110-desktop-ubuntu-24.04](https://github.com/jtpsinc/jh7110-desktop-ubuntu-24.04) |
 | GPU acceleration (PowerVR BXE-4-32) | ⚠️ experimental, as a separate GPU kernel built on this one: see [jh7110-gpu-ubuntu-24.04](https://github.com/jtpsinc/jh7110-gpu-ubuntu-24.04) |
 | Hardware video decoding (H.264, H.265) | ⚠️ experimental, needs the GPU kernel: see [jh7110-video-ubuntu-24.04](https://github.com/jtpsinc/jh7110-video-ubuntu-24.04) |
+| Fifth core (SiFive S7) | ⚠️ experimental, for your own bare-metal program next to Linux; it doesn't make Ubuntu faster. Replaces the boot firmware, tested with the GPU kernel: see [jh7110-fifth-core-ubuntu-24.04](https://github.com/jtpsinc/jh7110-fifth-core-ubuntu-24.04) |
 | HDMI audio | ✅ stereo, 16 and 32 bit at 48 kHz, heard on a Samsung monitor; 32 kHz plays without errors here and was heard on the GPU kernel, which has the same driver. See [HDMI audio](#hdmi-audio) |
 | Headphone jack (PWM-DAC) | ✅ its sound card now appears (it got no DMA channel before, see the config below) and plays without errors, but wasn't listened to |
 | Crypto engine | ✅ now starts too, for the same reason; all 18 of its algorithms pass the kernel's self-tests |
