@@ -66,6 +66,7 @@ Tested on a VisionFive 2 **v1.3B** (8 GB) with Ubuntu 24.04.5 LTS (`ubuntu-24.04
 | Hardware video decoding (H.264, H.265) | ⚠️ experimental, needs the GPU kernel: see [jh7110-video-ubuntu-24.04](https://github.com/jtpsinc/jh7110-video-ubuntu-24.04) |
 | Smooth video playback on the desktop | ⚠️ experimental, needs the GPU kernel: see [jh7110-smooth-video-ubuntu-24.04](https://github.com/jtpsinc/jh7110-smooth-video-ubuntu-24.04) |
 | Fifth core (SiFive S7) | ⚠️ experimental, for your own bare-metal program next to Linux; it doesn't make Ubuntu faster. Replaces the boot firmware, tested with the GPU kernel: see [jh7110-fifth-core-ubuntu-24.04](https://github.com/jtpsinc/jh7110-fifth-core-ubuntu-24.04) |
+| Sixth core (SiFive E24) | ⚠️ experimental, for your own bare-metal program next to Linux; it doesn't make Ubuntu faster. Needs the GPU kernel, changes no boot file: see [jh7110-sixth-core-ubuntu-24.04](https://github.com/jtpsinc/jh7110-sixth-core-ubuntu-24.04) |
 | HDMI audio | ✅ stereo, 16 and 32 bit at 48 kHz, heard on a Samsung monitor; 32 kHz plays without errors here and was heard on the GPU kernel, which has the same driver. See [HDMI audio](#hdmi-audio) |
 | Headphone jack (PWM-DAC) | ✅ its sound card now appears (it got no DMA channel before, see the config below) and plays without errors, but wasn't listened to |
 | Crypto engine | ✅ now starts too, for the same reason; all 18 of its algorithms pass the kernel's self-tests |
